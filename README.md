@@ -98,6 +98,7 @@ Pair the agent with a prebuilt frontend starter, or add telephony:
 | **React Native** | [`livekit-examples/voice-assistant-react-native`](https://github.com/livekit-examples/voice-assistant-react-native) | Native mobile app with React Native & Expo |
 | **Android** | [`livekit-examples/agent-starter-android`](https://github.com/livekit-examples/agent-starter-android) | Native Android app with Kotlin & Jetpack Compose |
 | **Web Embed** | [`livekit-examples/agent-starter-embed`](https://github.com/livekit-examples/agent-starter-embed) | Voice AI widget for any website |
+| **Streamlit** | [`dataprofessor/streamlit-livekit`](https://github.com/dataprofessor/streamlit-livekit) | Python library for talking to your agent from a Streamlit app |
 | **Telephony** | [Documentation](https://docs.livekit.io/telephony/) | Add inbound or outbound calling to your agent |
 
 For more options, see the [frontend guide](https://docs.livekit.io/frontends/).
