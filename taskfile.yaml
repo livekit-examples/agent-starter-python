@@ -16,6 +16,7 @@ tasks:
       - echo ''
       - echo 'To deploy your agent to LiveKit cloud:'
       - echo ''
+      - task: help_install_hint_if_needed
       - echo '{{ indent .INDENT "lk agent deploy" }}'
       - echo ''
       - task: set_agent_name_if_present
@@ -60,13 +61,13 @@ tasks:
       CONSOLE_URL: "https://cloud.livekit.io/projects/p_/agents/console"
       CONSOLE_LINK: '{{ print "\x1b]8;;" .CONSOLE_URL "/?autoStart=true&agentName=" .LIVEKIT_AGENT_NAME "\x1b\\\x1b[36;4m" .CONSOLE_URL "/?autoStart=true&agentName=" .LIVEKIT_AGENT_NAME "\x1b[0m\x1b]8;;\x1b\\" }}'
     cmds:
-      - echo 'To try your new agent in the web console:'
+      - echo 'To run your agent locally:'
       - echo ''
       - echo '{{ indent .INDENT "cd" }} {{ .REL_PATH }}'
       - task: help_install_hint_if_needed
       - echo '{{ indent .INDENT "lk agent dev" }}'
       - echo ''
-      - echo 'Then visit:'
+      - echo 'Then visit the web console to begin testing your agent:'
       - echo ''
       - echo '{{ indent .INDENT .CONSOLE_LINK }}'
 
