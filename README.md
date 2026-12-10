@@ -148,7 +148,7 @@ To deploy the agent to LiveKit Cloud, see the [deployment guide](https://docs.li
 
 [LiveKit Evals](https://docs.livekit.io/testing/evals/) score your agent's real sessions, so you can see how it does with real users. An eval only scores sessions that end after you turn it on, so set up your first evals as part of your first deploy, and you'll have results from the first call.
 
-With the agent skills installed, ask your coding agent to "set up my first evals". It drafts evals from your agent's instructions and tools, and you approve them before they go live. Evals score session transcripts, so keep session recording on in your project. It's on by default for projects created in the dashboard. Evals are billed for each session they run on.
+With the agent skills installed, ask your coding agent to "set up my first evals". It drafts evals from your agent's instructions and tools, and you approve them before they go live. Evals score session transcripts, so keep session recording on in your project. It's on by default for projects created in the dashboard.
 
 Evals written before launch check what you told the agent to do. After a week or so of real sessions, ask your coding agent to review them against what callers actually did.
 

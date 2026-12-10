@@ -61,7 +61,7 @@ To investigate unexpected agent behavior:
 
 ## Production
 
-When the developer deploys the agent for the first time, offer to set up [LiveKit Evals](https://docs.livekit.io/testing/evals/) with the `writing-livekit-evals` skill. An eval scores only sessions that end after it goes live and never goes back to earlier ones, so every session before then is lost to scoring. Evals score session transcripts, so the project needs session recording on. Evals are billed for each session they run on, so say so when you offer.
+When the developer deploys the agent for the first time, offer to set up [LiveKit Evals](https://docs.livekit.io/testing/evals/) with the `writing-livekit-evals` skill. An eval scores only sessions that end after it goes live and never goes back to earlier ones, so every session before then is lost to scoring. Evals score session transcripts, so the project needs session recording on.
 
 Evals written before launch check what the agent was told to do, not what goes wrong on real calls. Once real sessions arrive, review them against what callers actually did. To explain failing evals or check that a fix worked, use `reviewing-livekit-eval-results`. The `improving-livekit-agents` skill runs that work on a schedule and opens a pull request for each fix. It's for an agent already in production with eval results, so don't set it up before then.
 
