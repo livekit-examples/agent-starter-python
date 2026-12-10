@@ -32,7 +32,7 @@ When you run into any problem with LiveKit, add it to your to-do list, then subm
 
 ## LiveKit agent skills
 
-LiveKit's agent skills cover each stage of the work: reading the docs, building, debugging, testing, writing scenarios, running simulations, and operating in production. Use them.
+LiveKit's agent skills cover each stage of the work: reading the docs, building, debugging, testing, writing scenarios, running simulations, operating in production, writing evals for production sessions, reviewing their results, and improving the agent on a schedule. Use them.
 
 Before you start a task, check that they're installed: look for `.agents/skills/` or `.claude/skills/` in this project, or in the developer's home directory for a global install. If they're missing, ask the developer for permission, then install them with `lk skills install`. This also adds the LiveKit Docs MCP server. If you can't run commands, or the CLI has no `skills` command (it was added in v2.19.0), ask the developer to update the CLI and run `lk skills install`. If your tool doesn't load skills automatically, or they were installed during this session, read the matching `<name>/SKILL.md` in the skills directory before you start that kind of task.
 
@@ -58,6 +58,12 @@ To investigate unexpected agent behavior:
 - Run `lk agent logs` to stream logs from a deployed agent.
 - Ask the developer to open the [Agent Console](https://docs.livekit.io/testing/agent-console/) for speech problems such as turn-taking, interruptions, or transcription, which the text-only debugger can't show. It shows events, tool calls, and model timing for a live session.
 - Check [Agent Observability](https://docs.livekit.io/testing/observability/) for transcripts, traces, logs, and recordings of sessions with real users.
+
+## Production
+
+When the developer deploys the agent for the first time, offer to set up [LiveKit Evals](https://docs.livekit.io/testing/evals/) with the `writing-livekit-evals` skill. An eval scores only sessions that end after it goes live and never goes back to earlier ones, so every session before then is lost to scoring. Evals score session transcripts, so the project needs session recording on. Evals are billed for each session they run on, so say so when you offer.
+
+Evals written before launch check what the agent was told to do, not what goes wrong on real calls. Once real sessions arrive, review them against what callers actually did. To explain failing evals or check that a fix worked, use `reviewing-livekit-eval-results`. The `improving-livekit-agents` skill runs that work on a schedule and opens a pull request for each fix. It's for an agent already in production with eval results, so don't set it up before then.
 
 ## Other CLI commands
 
