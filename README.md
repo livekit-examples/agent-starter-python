@@ -144,6 +144,18 @@ After you create your own project from this template:
 
 To deploy the agent to LiveKit Cloud, see the [deployment guide](https://docs.livekit.io/deploy/agents/).
 
+### Set up evals when you deploy
+
+[LiveKit Evals](https://docs.livekit.io/testing/evals/) score your agent's real sessions, so you can see how it does with real users. An eval only scores sessions that end after you turn it on, so set up your first evals as part of your first deploy, and you'll have results from the first call.
+
+With the agent skills installed, ask your coding agent to "set up my first evals". It drafts evals from your agent's instructions and tools, and you approve them before they go live. Evals score session transcripts, so keep session recording on in your project. It's on by default for projects created in the dashboard.
+
+Evals written before launch check what you told the agent to do. After a week or so of real sessions, ask your coding agent to review them against what callers actually did.
+
+### After launch
+
+Once your evals have results, your coding agent can explain failures ("why are my evals failing?") and fix them. When you're ready to automate that, the `improving-livekit-agents` skill runs the same work on a schedule and opens a pull request for each fix. Before you schedule it, protect your default branch and don't give the scheduled runs deploy credentials, so a person always approves and deploys each change.
+
 ## License
 
 This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
