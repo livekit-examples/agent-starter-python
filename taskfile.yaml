@@ -58,7 +58,9 @@ tasks:
     status:
       - test -z "$LIVEKIT_AGENT_NAME"
     vars:
-      CONSOLE_URL: "https://cloud.livekit.io/projects/p_/agents/console"
+      # LIVEKIT_PROJECT_ID is the project `lk` created the agent in. Without it,
+      # `p_` sends the user to whichever project they last had open.
+      CONSOLE_URL: 'https://cloud.livekit.io/projects/{{ .LIVEKIT_PROJECT_ID | default "p_" }}/agents/console'
       CONSOLE_LINK: '{{ print "\x1b]8;;" .CONSOLE_URL "/?autoStart=true&agentName=" .LIVEKIT_AGENT_NAME "\x1b\\\x1b[36;4m" .CONSOLE_URL "/?autoStart=true&agentName=" .LIVEKIT_AGENT_NAME "\x1b[0m\x1b]8;;\x1b\\" }}'
     cmds:
       - echo 'To run your agent locally:'
