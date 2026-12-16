@@ -10,6 +10,7 @@ KMS
 *.egg-info
 .pytest_cache
 .ruff_cache
+benchmarks/
 
 # Claude Code
 .claude/settings.local.json
