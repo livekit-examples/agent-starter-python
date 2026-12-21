@@ -5,13 +5,15 @@ from dotenv import load_dotenv
 from livekit.agents import (
     Agent,
     AgentServer,
-    AgentSession,
+    VoiceSession,
     JobContext,
-    STTContextOptions,
     TurnHandlingOptions,
     cli,
     inference,
     room_io,
+)
+from livekit.agents.voice.agent_session import (
+    STTContextOptions,
 )
 from livekit.plugins import ai_coustics
 
@@ -88,10 +90,10 @@ class Assistant(Agent):
     #     return "sunny with a temperature of 70 degrees."
 
 
-server = AgentServer()
+server = AgentServer(agent_name="my-agent")
 
 
-@server.rtc_session(agent_name="my-agent")
+@server.rtc_session()
 async def my_agent(ctx: JobContext):
     # Logging setup
     # Add any other context you want in all log entries here
@@ -100,7 +102,7 @@ async def my_agent(ctx: JobContext):
     }
 
     # Set up a voice AI pipeline using AssemblyAI, Fish Audio, and the LiveKit turn detector
-    session = AgentSession(
+    session = VoiceSession(
         # Speech-to-text (STT) is your agent's ears, turning the user's speech into text that the LLM can understand
         # See all available models at https://docs.livekit.io/agents/models/stt/
         stt=inference.STT(model="assemblyai/assemblyai-stt-3-7-realtime-agent"),
