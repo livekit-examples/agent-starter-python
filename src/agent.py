@@ -5,15 +5,11 @@ from dotenv import load_dotenv
 from livekit.agents import (
     Agent,
     AgentServer,
-    VoiceSession,
     JobContext,
-    TurnHandlingOptions,
+    VoiceSession,
     cli,
     inference,
     room_io,
-)
-from livekit.agents.voice.agent_session import (
-    STTContextOptions,
 )
 from livekit.plugins import ai_coustics
 
@@ -29,7 +25,7 @@ class Assistant(Agent):
             # See all available models at https://docs.livekit.io/agents/models/llm/
             llm=inference.LLM(model="google/gemma-4-31b-it"),
             # To use a realtime model instead of a voice pipeline, replace the LLM
-            # with a realtime model and remove the STT/TTS from the AgentSession
+            # with a realtime model and remove the STT/TTS from the VoiceSession
             # (Note: This is for OpenAI GPT-Live, the recommended speech-to-speech
             # model. For other providers, see https://docs.livekit.io/agents/models/realtime/)
             # Replace the llm argument with the model's LiveKit Inference ID:
@@ -101,41 +97,26 @@ async def my_agent(ctx: JobContext):
         "room": ctx.room.name,
     }
 
-    # Set up a voice AI pipeline using AssemblyAI, Fish Audio, and the LiveKit turn detector
+    # Set up a voice AI pipeline using AssemblyAI and Fish Audio
     session = VoiceSession(
         # Speech-to-text (STT) is your agent's ears, turning the user's speech into text that the LLM can understand
         # See all available models at https://docs.livekit.io/agents/models/stt/
         stt=inference.STT(model="assemblyai/assemblyai-stt-3-7-realtime-agent"),
-        # Keyterms bias the STT toward distinctive words it would otherwise misspell.
-        # List your own names, brands, and jargon in `keyterms`. Detection additionally
-        # extracts terms from the live conversation, such as a caller's name, and applies
-        # them once the transcript corroborates the spelling.
+        # Keyterms are words the STT should listen for, so it spells them correctly
         # See more at https://docs.livekit.io/agents/models/stt/keyterms/
-        stt_context_options=STTContextOptions(
-            keyterms=["LiveKit"],
-            keyterm_detection={"enabled": True},
-        ),
+        stt_context_options={
+            # Words you know ahead of time, such as your company, product, and staff names.
+            # These apply for the whole session. Replace "LiveKit" with your own.
+            "keyterms": ["LiveKit"],
+            # Picks up new words during the conversation, such as a caller's name. A background
+            # LLM reads the transcript after each user turn, and adds a word only once the
+            # conversation confirms its spelling. Set `enabled` to False to use only your list.
+            "keyterm_detection": {"enabled": True},
+        },
         # Text-to-speech (TTS) is your agent's voice, turning the LLM's text into speech that the user can hear
         # See all available models as well as voice selections at https://docs.livekit.io/agents/models/tts/
         tts=inference.TTS(
             model="fishaudio/s2.1-pro", voice="fa4c9eb3dccc4806b382b40d61c6b10a"
-        ),
-        turn_handling=TurnHandlingOptions(
-            # The LiveKit turn detector determines when the user is done speaking and the agent should respond.
-            # TurnDetector is an end-of-turn model that listens to the user's audio directly, combining
-            # semantic understanding with acoustic cues (intonation, pitch, rhythm) for state-of-the-art accuracy.
-            # AgentSession supplies the required VAD automatically.
-            # See more at https://docs.livekit.io/agents/build/turns
-            turn_detection=inference.TurnDetector(),
-            # Adaptive interruptions use the turn detector to tell a real interruption from a
-            # backchannel like "mhm" or "right", so the agent keeps talking through the latter.
-            # This model is on by default on LiveKit Cloud and in dev mode. To use the model elsewhere,
-            # uncomment the `interruption` line. Self-hosted usage past the monthly allowance is billed.
-            # See https://docs.livekit.io/deploy/admin/quotas-and-limits/#adaptive-interruption-handling for more information.
-            # interruption={"mode": "adaptive"},
-            # allow the LLM to generate a response while waiting for the end of turn
-            # See more at https://docs.livekit.io/agents/build/audio/#preemptive-generation
-            preemptive_generation={"enabled": True},
         ),
         # Expressive mode injects the TTS provider's markup guide into the LLM prompt, so the model
         # emits inline delivery tags (emotion, pacing, non-verbal sounds) that the TTS renders and
