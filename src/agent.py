@@ -13,6 +13,7 @@ from livekit.agents import (
     inference,
     room_io,
 )
+from livekit.agents.beta import EndCallTool
 from livekit.plugins import ai_coustics
 
 logger = logging.getLogger("agent")
@@ -68,9 +69,13 @@ class Assistant(Agent):
                 - Protect privacy and minimize sensitive data.
                 """
             ),
+            # EndCallTool lets the agent hang up when the user is done, and deletes the room
+            # so every participant, including SIP callers, is disconnected.
+            # See more at https://docs.livekit.io/agents/prebuilt/tools/end-call-tool/
+            tools=[EndCallTool()],
         )
 
-    # To add tools, use the @function_tool decorator.
+    # To add your own tools, use the @function_tool decorator.
     # Here's an example that adds a simple weather tool.
     # You also have to add `from livekit.agents import function_tool, RunContext` to the top of this file
     # @function_tool
@@ -92,7 +97,7 @@ server = AgentServer()
 
 
 @server.rtc_session(agent_name="my-agent")
-async def my_agent(ctx: JobContext):
+async def my_agent(ctx: JobContext) -> None:
     # Logging setup
     # Add any other context you want in all log entries here
     ctx.log_context_fields = {
