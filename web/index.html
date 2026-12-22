@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Agent debugger</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+      #info { font: 12px/1.5 ui-monospace, monospace; opacity: 0.7; white-space: pre-wrap; }
+      #chat { display: flex; gap: 0.5rem; }
+      #text { flex: 1; }
+      button, input { font: inherit; padding: 0.25rem 0.75rem; }
+    </style>
+  </head>
+  <body>
+    <button id="toggle">Start session</button>
+    <span id="state" role="status">disconnected</span>
+    <p id="info"></p>
+    <div id="transcript"></div>
+    <form id="chat" hidden>
+      <input id="text" placeholder="Type a message" aria-label="Message" autocomplete="off" />
+      <button>Send</button>
+    </form>
+
+    <script type="module">
+      import { Room, RoomEvent } from "https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.esm.mjs";
+
+      const $ = (id) => document.getElementById(id);
+      let room;
+
+      function addLine(speaker) {
+        const line = document.createElement("p");
+        const name = document.createElement("strong");
+        const text = document.createElement("span");
+        name.textContent = `${speaker}: `;
+        line.append(name, text);
+        $("transcript").append(line);
+        return text;
+      }
+
+      async function start() {
+        $("state").textContent = "connecting";
+        $("transcript").replaceChildren();
+        $("info").textContent = "";
+
+        const res = await fetch("/token", { method: "POST" });
+        const session = await res.json();
+        if (!res.ok) throw new Error(session.error);
+        $("info").textContent = `room   ${session.room}\nthread ${session.threadId}`;
+
+        room = new Room();
+        room.on(RoomEvent.TrackSubscribed, (track) => document.body.append(track.attach()));
+        room.on(RoomEvent.ParticipantAttributesChanged, (changed, participant) => {
+          const state = changed["lk.agent.state"];
+          if (participant.isLocal || !state) return;
+          $("state").textContent = state;
+          // Text sent before the agent is ready would be lost
+          if (state !== "initializing") $("chat").hidden = false;
+        });
+        room.on(RoomEvent.Disconnected, () => {
+          $("state").textContent = "disconnected";
+          $("toggle").textContent = "Start session";
+          $("chat").hidden = true;
+          document.querySelectorAll("audio").forEach((el) => el.remove());
+          room = undefined;
+        });
+
+        // Streams with the same segment ID are updates to the same line
+        const lines = new Map();
+        room.registerTextStreamHandler("lk.transcription", async (reader, { identity }) => {
+          const id = reader.info.attributes?.["lk.segment_id"] ?? reader.info.id;
+          if (!lines.has(id)) {
+            lines.set(id, addLine(identity === room?.localParticipant.identity ? "You" : "Agent"));
+          }
+          let text = "";
+          try {
+            for await (const chunk of reader) lines.get(id).textContent = text += chunk;
+          } catch (error) {
+            console.error("Transcription stream failed", error);
+          }
+        });
+
+        await room.connect(session.serverUrl, session.participantToken);
+        $("state").textContent = "waiting for agent";
+        $("toggle").textContent = "End session";
+        await room.localParticipant.setMicrophoneEnabled(true);
+      }
+
+      $("toggle").onclick = async () => {
+        $("toggle").disabled = true;
+        try {
+          await (room ? room.disconnect() : start());
+        } catch (error) {
+          // Without a microphone the session stays connected for text
+          if (room?.state !== "connected") {
+            room = undefined;
+            $("state").textContent = "disconnected";
+          }
+          $("info").textContent += `\n${error}`;
+        } finally {
+          $("toggle").disabled = false;
+        }
+      };
+
+      $("chat").onsubmit = async (event) => {
+        event.preventDefault();
+        const text = $("text").value.trim();
+        if (!text || !room) return;
+        $("text").value = "";
+        addLine("You").textContent = text;
+        await room.localParticipant.sendText(text, { topic: "lk.chat" });
+      };
+    </script>
+  </body>
+</html>

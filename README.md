@@ -72,6 +72,14 @@ To connect it to LiveKit Cloud so a frontend, a phone call, or the [Agent Consol
 lk agent dev
 ```
 
+To debug it in your browser, run it in dev mode along with a minimal local web page:
+
+```console
+uv run web/dev.py
+```
+
+Each session you start on the page gets a new room and a new agent thread. The page and its token server are in [`web/`](web/), and are for local use only.
+
 To let a coding agent or a script test it one text turn at a time, use the [agent debugger](https://docs.livekit.io/testing/debugger/). Each turn prints the agent's reply along with the tool calls and handoffs behind it:
 
 ```console

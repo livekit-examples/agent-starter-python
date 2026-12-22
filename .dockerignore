@@ -4,6 +4,9 @@ tests/
 eval/
 evals/
 
+# Local debug page
+web/
+
 # Python bytecode and artifacts
 __pycache__/
 *.py[cod]
