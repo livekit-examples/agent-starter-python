@@ -28,8 +28,10 @@ os.environ["LIVEKIT_LEGACY_AUTH"] = "1"
 PORT = int(os.getenv("PORT", "3000"))
 INDEX = Path(__file__).with_name("index.html")
 
-# A private deployment name, so sessions from this page only reach this agent
-DEPLOYMENT = f"dev-{uuid.uuid4().hex[:8]}"
+# The deployment to run the agent under, separate from production. The name is fixed so that
+# other things, such as a phone number's dispatch rule, can reach the agent too. If teammates
+# share your project, each set their own LIVEKIT_AGENT_DEPLOYMENT.
+DEPLOYMENT = os.getenv("LIVEKIT_AGENT_DEPLOYMENT", "dev")
 
 # The endpoint name of the a2a_session in agent.py
 TEXT_ENDPOINT = "chat"

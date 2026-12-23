@@ -48,12 +48,6 @@ RUN mkdir -p src
 # Ensure your uv.lock file is checked in for consistency across environments
 RUN uv sync --locked
 
-# Pre-download any ML models or files the agent needs
-# This runs before COPY . . so the download layer is cached across code-only changes.
-# The module-level command discovers installed livekit-plugins-* packages without
-# loading your agent code.
-RUN uv run --module livekit.agents download-files
-
 # Copy all remaining application files into the container
 # This includes source code, configuration files, and dependency specifications
 # (Excludes files specified in .dockerignore)
@@ -87,4 +81,6 @@ USER appuser
 # Run the AgentServer using UV
 # UV will activate the virtual environment and run the agent.
 # The "start" command tells the AgentServer to connect to LiveKit and begin waiting for jobs.
-CMD ["uv", "run", "src/agent.py", "start"]
+# Job processes are spawned, because the default on Linux, forking them, fails in livekit-agents
+# 2.0.0b3 with AgentDBStorage and with plugins that import NumPy.
+CMD ["uv", "run", "src/agent.py", "start", "--multiprocessing-context", "spawn"]
