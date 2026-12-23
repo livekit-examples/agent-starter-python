@@ -6,11 +6,13 @@ from livekit.agents import (
     Agent,
     AgentServer,
     JobContext,
+    TextSession,
     VoiceSession,
     cli,
     inference,
     room_io,
 )
+from livekit.agents.a2a import A2ASessionContext
 from livekit.agents.storage import AgentDBStorage
 from livekit.plugins import ai_coustics
 
@@ -161,6 +163,16 @@ async def my_agent(ctx: JobContext):
     await session.generate_reply(
         instructions="Enthusiastically greet the user and offer to help."
     )
+
+
+# The same agent over text, served as an A2A endpoint. It reads and writes the same threads as
+# the voice session, so a conversation can move between the two.
+@server.a2a_session(
+    endpoint="chat", description="A friendly, general-purpose assistant"
+)
+async def my_text_agent(ctx: A2ASessionContext):
+    session = TextSession(agent=Assistant())
+    return await session.run(ctx.message, context=ctx.store.bind())
 
 
 if __name__ == "__main__":

@@ -78,7 +78,7 @@ To debug it in your browser, run it in dev mode along with a minimal local web p
 uv run web/dev.py
 ```
 
-Each session you start on the page gets a new room. Pick an earlier thread to resume its conversation, or start a new one. The page and its token server are in [`web/`](web/), and are for local use only.
+Type to talk to the agent over its text endpoint, or start a voice session. Both save to the selected thread, so you can switch between them, and you can pick an earlier thread to resume it. The page and its token server are in [`web/`](web/), and are for local use only.
 
 To let a coding agent or a script test it one text turn at a time, use the [agent debugger](https://docs.livekit.io/testing/debugger/). Each turn prints the agent's reply along with the tool calls and handoffs behind it:
 

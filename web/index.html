@@ -15,13 +15,13 @@
   </head>
   <body>
     <select id="thread" aria-label="Thread"></select>
-    <button id="toggle">Start session</button>
+    <button id="toggle">Start voice session</button>
     <span id="state" role="status">disconnected</span>
     <p id="info"></p>
     <div id="transcript"></div>
-    <form id="chat" hidden>
+    <form id="chat">
       <input id="text" placeholder="Type a message" aria-label="Message" autocomplete="off" />
-      <button>Send</button>
+      <button id="send">Send</button>
     </form>
 
     <script type="module">
@@ -40,11 +40,15 @@
         return text;
       }
 
-      async function loadThreads() {
-        const res = await fetch("/threads");
-        const threads = await res.json();
-        if (!res.ok) throw new Error(threads.error);
-        const selected = $("thread").value;
+      async function request(path, body) {
+        const res = await fetch(path, body && { method: "POST", body: JSON.stringify(body) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        return data;
+      }
+
+      async function loadThreads(selected = $("thread").value) {
+        const threads = await request("/threads");
         $("thread").replaceChildren(
           new Option("New thread", ""),
           ...threads.map(({ threadId, createdAt }) =>
@@ -55,23 +59,19 @@
         if ($("thread").selectedIndex < 0) $("thread").value = "";
       }
 
+      function setBusy(busy) {
+        for (const id of ["send", "toggle", "thread"]) $(id).disabled = busy;
+      }
+
       const showError = (error) => { $("info").textContent += `\n${error}`; };
 
       async function start() {
         $("state").textContent = "connecting";
-        $("transcript").replaceChildren();
         $("info").textContent = "";
 
-        const res = await fetch("/token", {
-          method: "POST",
-          body: JSON.stringify({ threadId: $("thread").value }),
-        });
-        const session = await res.json();
-        if (!res.ok) throw new Error(session.error);
+        const session = await request("/token", { threadId: $("thread").value });
         $("info").textContent = `room   ${session.room}\nthread ${session.threadId}`;
-        for (const { role, text } of session.history) {
-          addLine(role === "user" ? "You" : "Agent").textContent = text;
-        }
+        await loadThreads(session.threadId);
 
         room = new Room();
         room.on(RoomEvent.TrackSubscribed, (track) => document.body.append(track.attach()));
@@ -84,8 +84,8 @@
         });
         room.on(RoomEvent.Disconnected, () => {
           $("state").textContent = "disconnected";
-          $("toggle").textContent = "Start session";
-          $("chat").hidden = true;
+          $("toggle").textContent = "Start voice session";
+          $("chat").hidden = false;
           document.querySelectorAll("audio").forEach((el) => el.remove());
           room = undefined;
           $("thread").disabled = false;
@@ -109,12 +109,13 @@
 
         await room.connect(session.serverUrl, session.participantToken);
         $("state").textContent = "waiting for agent";
-        $("toggle").textContent = "End session";
+        $("toggle").textContent = "End voice session";
         await room.localParticipant.setMicrophoneEnabled(true);
       }
 
       $("toggle").onclick = async () => {
         $("toggle").disabled = true;
+        $("chat").hidden = true;
         $("thread").disabled = true;
         try {
           await (room ? room.disconnect() : start());
@@ -123,6 +124,7 @@
           if (room?.state !== "connected") {
             room = undefined;
             $("state").textContent = "disconnected";
+            $("chat").hidden = false;
           }
           showError(error);
         } finally {
@@ -134,10 +136,41 @@
       $("chat").onsubmit = async (event) => {
         event.preventDefault();
         const text = $("text").value.trim();
-        if (!text || !room) return;
+        if (!text || $("send").disabled) return;
         $("text").value = "";
         addLine("You").textContent = text;
-        await room.localParticipant.sendText(text, { topic: "lk.chat" });
+        if (room) {
+          await room.localParticipant.sendText(text, { topic: "lk.chat" });
+          return;
+        }
+        // Without a voice session, the turn runs on the agent's text endpoint
+        setBusy(true);
+        try {
+          const reply = await request("/chat", { threadId: $("thread").value, text });
+          addLine("Agent").textContent = reply.text;
+          await loadThreads(reply.threadId);
+        } catch (error) {
+          showError(error);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      $("thread").onchange = async () => {
+        const threadId = $("thread").value;
+        $("transcript").replaceChildren();
+        $("info").textContent = "";
+        if (!threadId) return;
+        setBusy(true);
+        try {
+          for (const { role, text } of await request(`/threads/${threadId}`)) {
+            addLine(role === "user" ? "You" : "Agent").textContent = text;
+          }
+        } catch (error) {
+          showError(error);
+        } finally {
+          setBusy(false);
+        }
       };
 
       loadThreads().catch(showError);

@@ -14,6 +14,8 @@ from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from a2a.types import TaskState
+from livekit.agents.a2a import AgentClient, AgentThreadGrant, Credentials
 from livekit.agents.storage import SQLiteStorage
 
 # Importing the agent also loads .env.local
@@ -29,6 +31,8 @@ INDEX = Path(__file__).with_name("index.html")
 # A private deployment name, so sessions from this page only reach this agent
 DEPLOYMENT = f"dev-{uuid.uuid4().hex[:8]}"
 
+# The endpoint name of the a2a_session in agent.py
+TEXT_ENDPOINT = "chat"
 
 # AgentDB lists threads by scope, so the page only shows the threads it created
 SCOPE = "web-debug"
@@ -50,26 +54,56 @@ async def list_threads() -> list[dict]:
     return [{"threadId": t.thread_id, "createdAt": t.created_at} for t in found]
 
 
-async def open_thread(thread_id: str | None) -> tuple[str, list[dict]]:
-    """Create a thread, or read the messages of an existing one."""
-    if not thread_id:
-        return (await threads.create_thread(scope=SCOPE)).thread_id, []
-    history, after = [], None
+async def create_thread() -> str:
+    return (await threads.create_thread(scope=SCOPE)).thread_id
+
+
+async def get_messages(thread_id: str) -> list[dict]:
+    """What the user and the agent said in a thread, by voice or text."""
+    messages, after = [], None
     while True:
         page = await threads.get_thread_items(thread_id, after=after)
         for entry in page.items:
             item = entry.item
             if item.type == "message" and item.role in ("user", "assistant"):
-                history.append({"role": item.role, "text": item.text_content or ""})
+                messages.append({"role": item.role, "text": item.text_content or ""})
         after = page.after
         if not after:
-            return thread_id, history
+            return messages
+
+
+async def send_text(thread_id: str | None, text: str) -> dict:
+    """Run one turn on the agent's text endpoint, which LiveKit Cloud routes to `lk agent dev`."""
+    thread_id = thread_id or await create_thread()
+    base = os.environ["LIVEKIT_URL"].replace("ws", "http", 1).rstrip("/")
+    agent_name = agent_server._config.agent_name
+    credentials = Credentials(
+        os.environ["LIVEKIT_API_KEY"], os.environ["LIVEKIT_API_SECRET"]
+    )
+    client = AgentClient(
+        f"{base}/agents/{agent_name}/{DEPLOYMENT}/{TEXT_ENDPOINT}",
+        token=credentials.thread_grant_token(
+            AgentThreadGrant(thread_ids=[thread_id], read=True, write=True)
+        ),
+    )
+    try:
+        reply = await client.send(text, thread_id=thread_id)
+        updates = [update async for update in reply]
+    finally:
+        await client.aclose()
+    if not updates or updates[-1].state != TaskState.TASK_STATE_COMPLETED:
+        raise RuntimeError(f"The agent didn't complete the turn: {updates[-1:]}")
+    return {"threadId": thread_id, "text": updates[-1].text}
+
+
+def chat(request: dict) -> dict:
+    return asyncio.run(send_text(request["threadId"], request["text"]))
 
 
 def create_session(thread_id: str | None) -> dict:
     """Vend a token that dispatches the agent to a new thread, or to an existing one."""
     room = f"debug-{uuid.uuid4().hex[:8]}"
-    thread_id, history = asyncio.run(open_thread(thread_id))
+    thread_id = thread_id or asyncio.run(create_thread())
     # The CLI signs the token so that it uses the same project and credentials as
     # `lk agent dev`.
     result = subprocess.run(
@@ -90,7 +124,6 @@ def create_session(thread_id: str | None) -> dict:
         "participantToken": token["access_token"],
         "room": room,
         "threadId": thread_id,
-        "history": history,
     }
 
 
@@ -100,17 +133,20 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200, "text/html; charset=utf-8", INDEX.read_bytes())
         elif self.path == "/threads":
             self.reply_json(lambda: asyncio.run(list_threads()))
+        elif self.path.startswith("/threads/"):
+            thread_id = self.path.removeprefix("/threads/")
+            self.reply_json(lambda: asyncio.run(get_messages(thread_id)))
         else:
             self.send_error(404)
 
     def do_POST(self) -> None:
-        if self.path != "/token":
+        raw = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        if self.path == "/token":
+            self.reply_json(lambda: create_session(json.loads(raw)["threadId"]))
+        elif self.path == "/chat":
+            self.reply_json(lambda: chat(json.loads(raw)))
+        else:
             self.send_error(404)
-            return
-        body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
-        self.reply_json(
-            lambda: create_session(json.loads(body or b"{}").get("threadId"))
-        )
 
     def reply_json(self, handle: Callable[[], object]) -> None:
         try:
