@@ -41,10 +41,11 @@ A starter project for building voice AI apps with [LiveKit Agents for Python](ht
 
 The starter includes:
 
-- A simple [voice AI assistant](https://docs.livekit.io/agents/start/voice-ai/) to extend and customize.
+- Kitt, a [voice AI assistant](https://docs.livekit.io/agents/start/voice-ai/) that helps people build with LiveKit, to extend and customize.
+- [Delegation](https://docs.livekit.io/agents/logic/patterns/subagent-delegation/) to a second agent. Kitt sends LiveKit questions to a docs expert, which researches them with the [LiveKit Docs MCP server](https://docs.livekit.io/reference/developer-tools/docs-mcp/) in the background while the conversation continues.
 - A voice pipeline built on [LiveKit Inference](https://docs.livekit.io/agents/models/inference/), which gives you access to [models](https://docs.livekit.io/agents/models/) from top labs with no extra configuration:
   - The default LLM is Gemma 4 31B, an open-weight model [hosted by LiveKit](https://docs.livekit.io/agents/models/llm/livekit/) and tuned for voice AI.
-  - The default TTS is [Fish Audio S2.1 Pro](https://docs.livekit.io/agents/models/tts/fishaudio/), an expressive and cost-effective voice.
+  - The default TTS is [Fish Audio S3 Pro](https://docs.livekit.io/agents/models/tts/fishaudio/), an expressive and cost-effective voice.
   - More than 50 other models are available from OpenAI, Cartesia, Deepgram, and other providers.
   - [Realtime models](https://docs.livekit.io/agents/models/realtime/) such as OpenAI GPT-Live. Many other models are available through the [plugin ecosystem](https://docs.livekit.io/agents/models/#plugins).
 - [Expressive mode](https://docs.livekit.io/agents/models/tts/expressive/), on by default, so your agent's voice carries emotion and pacing that fit the conversation.
@@ -93,6 +94,14 @@ In production, run the agent directly:
 ```console
 uv run src/agent.py start
 ```
+
+## Make it your own
+
+- **Personality:** Kitt's instructions, LLM, and tools are in [`src/assistant.py`](src/assistant.py). Replace `ASSISTANT_INSTRUCTIONS` to give the agent a different role.
+- **Voice:** The greeting, voice, speech recognition, and pronunciations are in [`src/agent.py`](src/agent.py), which runs the assistant over voice and text.
+- **Output rules:** The standard rules for spoken and text replies are in [`src/prompts.py`](src/prompts.py). They work for any agent, so you can keep them when you replace Kitt.
+- **Expertise:** The docs expert is in [`src/docs_expert.py`](src/docs_expert.py), with its own model, instructions, and tools. To make it an expert in something else, change its instructions and point it at another [MCP server](https://docs.livekit.io/agents/logic/tools/mcp/) or your own [tools](https://docs.livekit.io/agents/logic/tools/definition/). Then update when Kitt should ask it, in the `LiveKit questions` part of Kitt's instructions.
+- **No delegation:** In `src/assistant.py`, remove the `tools` argument, the `LiveKit questions` section, and `WAITING_INSTRUCTIONS`. Then delete `src/docs_expert.py`.
 
 ## Frontends and telephony
 

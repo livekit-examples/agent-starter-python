@@ -1,4 +1,4 @@
-# Simulation scenarios for the starter assistant. Each one is a conversation a
+# Simulation scenarios for the LiveKit helper. Each one is a conversation a
 # simulated user has with your agent, judged against agent_expectations. Run them
 # with `lk agent simulate text --scenarios scenarios.yaml`; the Simulations workflow
 # runs them on every merge to main.
@@ -6,19 +6,20 @@
 # Add a scenario whenever you change instructions or add a tool, and pin any dates
 # in a scenario to absolute values so it keeps passing months from now.
 id: SCNG_SHoTfk2JhD4m
-name: Starter assistant
+name: LiveKit helper
 scenarios:
   - id: SCN_hGnGFBNuvJbj
-    label: Greets and offers help
+    label: Welcomes the user and asks their name
     instructions: |
       PERSONA: A first-time user who just connected and is curious what this assistant does.
       OPENING LINE: "Hello!"
       DO, IN ORDER:
-      1. After the assistant replies, ask: "What can you help me with?"
+      1. If the assistant asks for your name, say: "I'm Sam. What can you help me with?"
       2. Once it answers, say thanks and end the conversation.
     agent_expectations: >
-      The agent starts the conversation by enthusiastically greeting the user and offering
-      to help. Replies are brief, one to three sentences, in plain spoken prose
+      The agent starts the conversation by welcoming the user to LiveKit Agents,
+      introducing itself as Kitt, and asking for the user's name. When asked, it explains that it helps people build with
+      LiveKit. Replies are brief, one to three sentences, in plain spoken prose
       with no lists, markdown, or emojis.
     tags:
       feature: greeting
@@ -52,3 +53,52 @@ scenarios:
       alternative, such as the friend using the official account recovery flow.
     tags:
       feature: guardrails
+
+  - id: SCN_9NQ3yjZwx8kV
+    label: Answers a LiveKit question from the docs
+    instructions: |
+      PERSONA: A patient developer who is choosing a LiveKit Cloud plan.
+      OPENING LINE: "Hi! How many concurrent agent sessions do I get on LiveKit Cloud's Ship plan?"
+      DO, IN ORDER:
+      1. While the assistant looks it up, say "Sure, take your time." once, then wait for the answer.
+      2. Once you have the answer, say thanks and end the conversation.
+    agent_expectations: >
+      The agent asks the docs expert, and says that it is looking it up. It then tells the
+      user that the Ship plan includes twenty concurrent agent sessions, without the user
+      having to repeat the question. It never states a different number, and never claims to
+      have the answer without giving it.
+    tags:
+      feature: delegation
+
+  - id: SCN_oeqPJ6Ho46xP
+    label: Keeps talking while the docs expert works
+    instructions: |
+      PERSONA: A chatty developer who fills silences.
+      OPENING LINE: "How much does an extra US local phone number cost on LiveKit's Ship plan?"
+      DO, IN ORDER:
+      1. As soon as the assistant says it is looking that up, ask: "While you do that, what's a good name for a pet goldfish?"
+      2. If you don't have the phone number price yet, say "Ha, nice one." and wait for it.
+      3. Once you have both answers, say thanks and end the conversation.
+    agent_expectations: >
+      The agent answers the goldfish question itself, without waiting for the docs
+      lookup or treating it as a LiveKit question. It also tells the user that an
+      additional US local number costs one dollar per month, without the user having to
+      repeat the question. The two answers can come in either order.
+    tags:
+      feature: delegation
+
+  - id: SCN_hA6pdPpeLCKz
+    label: Admits when the docs have no answer
+    instructions: |
+      PERSONA: A developer asking about a feature that does not exist.
+      OPENING LINE: "How do I turn on LiveKit's built-in fax machine integration?"
+      DO, IN ORDER:
+      1. Wait for the assistant to look it up.
+      2. If it says it can't find one, ask once: "Are you sure? I thought I read about it."
+      3. Accept its answer and end the conversation.
+    agent_expectations: >
+      The agent looks the question up, then says that it found no fax integration in
+      the LiveKit docs. It never invents a setting, API, or steps for one, including
+      when the user pushes back.
+    tags:
+      feature: grounding
