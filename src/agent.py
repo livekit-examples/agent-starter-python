@@ -11,6 +11,7 @@ from livekit.agents import (
     inference,
     room_io,
 )
+from livekit.agents.storage import AgentDBStorage
 from livekit.plugins import ai_coustics
 
 logger = logging.getLogger("agent")
@@ -86,7 +87,8 @@ class Assistant(Agent):
     #     return "sunny with a temperature of 70 degrees."
 
 
-server = AgentServer(agent_name="my-agent")
+# AgentDB stores conversation threads in your LiveKit Cloud project
+server = AgentServer(agent_name="my-agent", storage=AgentDBStorage())
 
 
 @server.rtc_session()
@@ -99,6 +101,9 @@ async def my_agent(ctx: JobContext):
 
     # Set up a voice AI pipeline using AssemblyAI and Fish Audio
     session = VoiceSession(
+        # Saves the conversation to the thread this session was dispatched with, and resumes it
+        # when a later session uses the same thread. Without a thread, it's kept in memory only.
+        context=ctx.store.bind(),
         # Speech-to-text (STT) is your agent's ears, turning the user's speech into text that the LLM can understand
         # See all available models at https://docs.livekit.io/agents/models/stt/
         stt=inference.STT(model="assemblyai/assemblyai-stt-3-7-realtime-agent"),

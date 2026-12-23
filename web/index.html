@@ -10,10 +10,11 @@
       #info { font: 12px/1.5 ui-monospace, monospace; opacity: 0.7; white-space: pre-wrap; }
       #chat { display: flex; gap: 0.5rem; }
       #text { flex: 1; }
-      button, input { font: inherit; padding: 0.25rem 0.75rem; }
+      button, input, select { font: inherit; padding: 0.25rem 0.75rem; }
     </style>
   </head>
   <body>
+    <select id="thread" aria-label="Thread"></select>
     <button id="toggle">Start session</button>
     <span id="state" role="status">disconnected</span>
     <p id="info"></p>
@@ -39,15 +40,38 @@
         return text;
       }
 
+      async function loadThreads() {
+        const res = await fetch("/threads");
+        const threads = await res.json();
+        if (!res.ok) throw new Error(threads.error);
+        const selected = $("thread").value;
+        $("thread").replaceChildren(
+          new Option("New thread", ""),
+          ...threads.map(({ threadId, createdAt }) =>
+            new Option(`${new Date(createdAt * 1000).toLocaleString()} (${threadId})`, threadId)),
+        );
+        $("thread").value = selected;
+        // The selected thread may have expired
+        if ($("thread").selectedIndex < 0) $("thread").value = "";
+      }
+
+      const showError = (error) => { $("info").textContent += `\n${error}`; };
+
       async function start() {
         $("state").textContent = "connecting";
         $("transcript").replaceChildren();
         $("info").textContent = "";
 
-        const res = await fetch("/token", { method: "POST" });
+        const res = await fetch("/token", {
+          method: "POST",
+          body: JSON.stringify({ threadId: $("thread").value }),
+        });
         const session = await res.json();
         if (!res.ok) throw new Error(session.error);
         $("info").textContent = `room   ${session.room}\nthread ${session.threadId}`;
+        for (const { role, text } of session.history) {
+          addLine(role === "user" ? "You" : "Agent").textContent = text;
+        }
 
         room = new Room();
         room.on(RoomEvent.TrackSubscribed, (track) => document.body.append(track.attach()));
@@ -64,6 +88,8 @@
           $("chat").hidden = true;
           document.querySelectorAll("audio").forEach((el) => el.remove());
           room = undefined;
+          $("thread").disabled = false;
+          loadThreads().catch(showError);
         });
 
         // Streams with the same segment ID are updates to the same line
@@ -89,6 +115,7 @@
 
       $("toggle").onclick = async () => {
         $("toggle").disabled = true;
+        $("thread").disabled = true;
         try {
           await (room ? room.disconnect() : start());
         } catch (error) {
@@ -97,9 +124,10 @@
             room = undefined;
             $("state").textContent = "disconnected";
           }
-          $("info").textContent += `\n${error}`;
+          showError(error);
         } finally {
           $("toggle").disabled = false;
+          $("thread").disabled = Boolean(room);
         }
       };
 
@@ -111,6 +139,8 @@
         addLine("You").textContent = text;
         await room.localParticipant.sendText(text, { topic: "lk.chat" });
       };
+
+      loadThreads().catch(showError);
     </script>
   </body>
 </html>
